@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valuifyy - Teen Pocket Money Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <style>
+        :root {
+            --cyan: #00F0FF;
+            --pink: #FF00E6;
+            --purple: #A200FF;
+            --dark: #0f0721;
+            --darker: #090314;
+            --card-bg: rgba(34, 21, 59, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 70%);
+            color: white;
+            min-height: 100vh;
+            background-attachment: fixed;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Glassmorphism card style */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            padding: 24px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--cyan), var(--pink), var(--purple));
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--cyan), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: var(--cyan);
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--cyan);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .btn {
+            background: linear-gradient(90deg, var(--cyan), var(--purple));
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(162, 0, 255, 0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--cyan);
+            color: var(--cyan);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 80px 0;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, var(--cyan), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.2;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 700px;
+            margin: 0 auto 40px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Features Section */
+        .features {
+            padding: 60px 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+            font-size: 2.2rem;
+        }
+
+        .section-title span {
+            color: var(--cyan);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .feature-icon {
+            font-size: 40px;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, var(--cyan), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .feature-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        /* Auth Pages */
+        .auth-container {
+            max-width: 500px;
+            margin: 60px auto;
+            padding: 40px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 30px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            cursor: pointer;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .auth-tab.active {
+            border-bottom: 2px solid var(--cyan);
+            color: var(--cyan);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 16px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--cyan);
+        }
+
+        /* Dashboard */
+        .dashboard {
+            padding: 30px 0;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .welcome-text h2 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+
+        .balance-card {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .balance-amount {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 15px 0;
+            background: linear-gradient(90deg, var(--cyan), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .transactions-list {
+            margin-top: 30px;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .transaction-amount.income {
+            color: #4cd964;
+        }
+
+        .transaction-amount.expense {
+            color: #ff3b30;
+        }
+
+        .add-transaction-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(90deg, var(--cyan), var(--purple));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 6px 20px rgba(162, 0, 255, 0.4);
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-modal {
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* Market Insights */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 15px 0;
+            background: linear-gradient(90deg, var(--cyan), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Contact Form */
+        .contact-form {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 16px;
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--cyan);
+        }
+
+        /* Page transitions */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Animations */
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px var(--cyan); }
+            50% { box-shadow: 0 0 20px var(--cyan), 0 0 30px var(--purple); }
+            100% { box-shadow: 0 0 5px var(--cyan); }
+        }
+
+        .glow-effect {
+            animation: glow 2s infinite;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            margin-top: 60px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation -->
+        <nav>
+            <div class="logo">Valuifyy</div>
+            <div class="nav-links">
+                <a href="#" onclick="showPage('home-page')">Home</a>
+                <a href="#" onclick="showPage('market-insights-page')">Market Insights</a>
+                <a href="#" onclick="showPage('contact-page')">Contact</a>
+                <a href="#" onclick="showPage('auth-page')" id="auth-link">Login</a>
+            </div>
+        </nav>
+
+        <!-- Home Page -->
+        <div id="home-page" class="page active">
+            <!-- Hero Section -->
+            <section class="hero">
+                <div class="glass-card glow-effect">
+                    <h1>Take Control of Your Pocket Money</h1>
+                    <p>Valuifyy helps teens track spending, set savings goals, and build financial literacy for the future.</p>
+                    <a href="#" class="btn" onclick="showPage('auth-page')">Start Tracking Free</a>
+                </div>
+            </section>
+
+            <!-- Problem/Solution Section -->
+            <section class="features">
+                <h2 class="section-title">Why <span>Valuifyy</span>?</h2>
+                <div class="features-grid">
+                    <div class="glass-card feature-card">
+                        <div class="feature-icon">💸</div>
+                        <h3>Money Problems?</h3>
+                        <p>78% of teens run out of money before month-end. You're not alone!</p>
+                    </div>
+                    <div class="glass-card feature-card">
+                        <div class="feature-icon">📊</div>
+                        <h3>Track Everything</h3>
+                        <p>See where your money goes with beautiful charts and insights.</p>
+                    </div>
+                    <div class="glass-card feature-card">
+                        <div class="feature-icon">🎯</div>
+                        <h3>Reach Your Goals</h3>
+                        <p>Save for that special purchase with goal tracking and reminders.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Auth Page -->
+        <div id="auth-page" class="page">
+            <div class="glass-card auth-container">
+                <div class="auth-tabs">
+                    <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
+                    <div class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</div>
+                </div>
+
+                <form id="login-form" class="auth-form active">
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" required>
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%">Login</button>
+                </form>
+
+                <form id="signup-form" class="auth-form">
+                    <div class="form-group">
+                        <label for="signup-username">Username</label>
+                        <input type="text" id="signup-username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-email">Email</label>
+                        <input type="email" id="signup-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <input type="password" id="signup-password" required>
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%">Create Account</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div id="dashboard-page" class="page">
+            <div class="dashboard">
+                <div class="dashboard-header">
+                    <div class="welcome-text">
+                        <h2>Welcome, <span id="user-name">User</span>!</h2>
+                        <p>Here's your financial overview</p>
+                    </div>
+                    <button class="btn btn-outline" onclick="logout()">Logout</button>
+                </div>
+
+                <div class="glass-card balance-card">
+                    <p>Your Balance</p>
+                    <div class="balance-amount" id="balance-amount">$0.00</div>
+                    <p>Income: <span id="total-income">$0.00</span> | Expenses: <span id="total-expenses">$0.00</span></p>
+                </div>
+
+                <div class="charts-container">
+                    <div class="glass-card">
+                        <h3>Spending by Category</h3>
+                        <div class="chart-container">
+                            <canvas id="category-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-card">
+                        <h3>Savings Progress</h3>
+                        <div class="chart-container">
+                            <canvas id="savings-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <h3>Recent Transactions</h3>
+                    <div class="transactions-list" id="transactions-list">
+                        <!-- Transactions will be added here dynamically -->
+                    </div>
+                </div>
+
+                <div class="add-transaction-btn" onclick="showModal('transaction-modal')">
+                    +
+                </div>
+            </div>
+        </div>
+
+        <!-- Market Insights Page -->
+        <div id="market-insights-page" class="page">
+            <div class="glass-card">
+                <h2 class="section-title">Market <span>Insights</span></h2>
+                
+                <div class="insights-grid">
+                    <div class="glass-card stat-card">
+                        <div class="feature-icon">📉</div>
+                        <div class="stat-number">78%</div>
+                        <p>of teens run out of money before month-end</p>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <div class="feature-icon">🍔</div>
+                        <div class="stat-number">42%</div>
+                        <p>of teen spending goes to food and snacks</p>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <div class="feature-icon">🎮</div>
+                        <div class="stat-number">31%</div>
+                        <p>of teen budget is spent on entertainment</p>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <div class="feature-icon">💰</div>
+                        <div class="stat-number">63%</div>
+                        <p>of teens wish they had better money management skills</p>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="margin-top: 30px;">
+                    <h3>Monthly Spending Pattern (Ages 13-19)</h3>
+                    <div class="chart-container">
+                        <canvas id="insights-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Page -->
+        <div id="contact-page" class="page">
+            <div class="glass-card">
+                <h2 class="section-title">Contact <span>Us</span></h2>
+                
+                <div class="contact-form">
+                    <div class="form-group">
+                        <label for="contact-name">Your Name</label>
+                        <input type="text" id="contact-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-email">Email</label>
+                        <input type="email" id="contact-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-message">Message</label>
+                        <textarea id="contact-message" required></textarea>
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%">Send Message</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Modal -->
+        <div id="transaction-modal" class="modal">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h3>Add Transaction</h3>
+                    <span class="close-modal" onclick="closeModal('transaction-modal')">&times;</span>
+                </div>
+                <form id="transaction-form">
+                    <div class="form-group">
+                        <label for="transaction-type">Type</label>
+                        <select id="transaction-type" class="form-control">
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transaction-amount">Amount</label>
+                        <input type="number" id="transaction-amount" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="transaction-category">Category</label>
+                        <select id="transaction-category" class="form-control">
+                            <option value="Food">Food</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Clothes">Clothes</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transaction-description">Description</label>
+                        <input type="text" id="transaction-description" required>
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%">Add Transaction</button>
+                </form>
+            </div>
+        </div>
+
+        <footer>
+            <p>© 2023 Valuifyy - Helping teens manage money better</p>
+        </footer>
+    </div>
+
+    <script>
+        // Firebase configuration (replace with your actual config)
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "your-project.firebaseapp.com",
+            projectId: "your-project",
+            storageBucket: "your-project.appspot.com",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase (commented out for demo - uncomment with your config)
+        // firebase.initializeApp(firebaseConfig);
+        // const auth = firebase.auth();
+        // const db = firebase.firestore();
+
+        // For demo purposes, we'll use localStorage instead of Firebase
+        // In a real implementation, you would use Firebase Auth and Firestore
+
+        // Page navigation
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+            
+            if (pageId === 'dashboard-page') {
+                loadDashboardData();
+            } else if (pageId === 'market-insights-page') {
+                renderInsightsChart();
+            }
+        }
+
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(tabEl => {
+                tabEl.classList.remove('active');
+            });
+            document.querySelectorAll('.auth-form').forEach(form => {
+                form.classList.remove('active');
+            });
+            
+            if (tab === 'login') {
+                document.querySelector('.auth-tab:first-child').classList.add('active');
+                document.getElementById('login-form').classList.add('active');
+            } else {
+                document.querySelector('.auth-tab:last-child').classList.add('active');
+                document.getElementById('signup-form').classList.add('active');
+            }
+        }
+
+        // Modal functions
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Auth functions (simulated for demo)
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            // Simulate login
+            localStorage.setItem('user', JSON.stringify({
+                email: email,
+                username: email.split('@')[0]
+            }));
+            
+            showPage('dashboard-page');
+            updateAuthUI();
+        });
+
+        document.getElementById('signup-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('signup-username').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            
+            // Simulate signup
+            localStorage.setItem('user', JSON.stringify({
+                email: email,
+                username: username
+            }));
+            
+            // Initialize user data
+            localStorage.setItem('transactions', JSON.stringify([]));
+            localStorage.setItem('savingsGoal', JSON.stringify({
+                target: 500,
+                current: 0
+            }));
+            
+            showPage('dashboard-page');
+            updateAuthUI();
+        });
+
+        function logout() {
+            localStorage.removeItem('user');
+            showPage('home-page');
+            updateAuthUI();
+        }
+
+        function updateAuthUI() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (user) {
+                document.getElementById('auth-link').textContent = 'Dashboard';
+                document.getElementById('user-name').textContent = user.username;
+            } else {
+                document.getElementById('auth-link').textContent = 'Login';
+            }
+        }
+
+        // Dashboard functions
+        function loadDashboardData() {
+            const transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+            const savingsGoal = JSON.parse(localStorage.getItem('savingsGoal')) || { target: 500, current: 0 };
+            
+            updateBalance(transactions);
+            renderCategoryChart(transactions);
+            renderSavingsChart(savingsGoal);
+            renderTransactions(transactions);
+        }
+
+        function updateBalance(transactions) {
+            let income = 0;
+            let expenses = 0;
+            
+            transactions.forEach(transaction => {
+                if (transaction.type === 'income') {
+                    income += parseFloat(transaction.amount);
+                } else {
+                    expenses += parseFloat(transaction.amount);
+                }
+            });
+            
+            const balance = income - expenses;
+            
+            document.getElementById('balance-amount').textContent = `$${balance.toFixed(2)}`;
+            document.getElementById('total-income').textContent = `$${income.toFixed(2)}`;
+            document.getElementById('total-expenses').textContent = `$${expenses.toFixed(2)}`;
+        }
+
+        function renderCategoryChart(transactions) {
+            const categories = {
+                Food: 0,
+                Entertainment: 0,
+                Clothes: 0,
+                Transport: 0,
+                Other: 0
+            };
+            
+            transactions.forEach(transaction => {
+                if (transaction.type === 'expense' && categories.hasOwnProperty(transaction.category)) {
+                    categories[transaction.category] += parseFloat(transaction.amount);
+                }
+            });
+            
+            const ctx = document.getElementById('category-chart').getContext('2d');
+            if (window.categoryChart) {
+                window.categoryChart.destroy();
+            }
+            
+            window.categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categories),
+                    datasets: [{
+                        data: Object.values(categories),
+                        backgroundColor: [
+                            '#00F0FF', '#FF00E6', '#A200FF', '#FF9A00', '#4CD964'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: 'white',
+                                font: {
+                                    family: 'Poppins'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderSavingsChart(savingsGoal) {
+            const ctx = document.getElementById('savings-chart').getContext('2d');
+            if (window.savingsChart) {
+                window.savingsChart.destroy();
+            }
+            
+            const progress = (savingsGoal.current / savingsGoal.target) * 100;
+            
+            window.savingsChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Saved', 'Remaining'],
+                    datasets: [{
+                        data: [savingsGoal.current, savingsGoal.target - savingsGoal.current],
+                        backgroundColor: [
+                            '#00F0FF', 'rgba(255, 255, 255, 0.1)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '80%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    }
+                }
+            });
+            
+            // Add center text manually
+            const centerText = `$${savingsGoal.current} / $${savingsGoal.target}`;
+            const text = document.createElement('div');
+            text.style.position = 'absolute';
+            text.style.top = '50%';
+            text.style.left = '50%';
+            text.style.transform = 'translate(-50%, -50%)';
+            text.style.textAlign = 'center';
+            text.style.color = 'white';
+            text.style.fontWeight = 'bold';
+            text.innerHTML = centerText + '<br><span style="font-size: 12px; opacity: 0.7">' + progress.toFixed(0) + '%</span>';
+            
+            const chartContainer = document.getElementById('savings-chart').parentNode;
+            const oldText = chartContainer.querySelector('.chart-center-text');
+            if (oldText) {
+                chartContainer.removeChild(oldText);
+            }
+            
+            text.classList.add('chart-center-text');
+            chartContainer.appendChild(text);
+        }
+
+        function renderTransactions(transactions) {
+            const transactionsList = document.getElementById('transactions-list');
+            transactionsList.innerHTML = '';
+            
+            // Show latest 10 transactions
+            const recentTransactions = transactions.slice(-10).reverse();
+            
+            if (recentTransactions.length === 0) {
+                transactionsList.innerHTML = '<p style="text-align: center; padding: 20px; opacity: 0.7">No transactions yet. Add your first transaction!</p>';
+                return;
+            }
+            
+            recentTransactions.forEach(transaction => {
+                const transactionEl = document.createElement('div');
+                transactionEl.classList.add('transaction-item');
+                
+                transactionEl.innerHTML = `
+                    <div>
+                        <strong>${transaction.description}</strong>
+                        <div style="font-size: 0.8rem; opacity: 0.7">${transaction.category}</div>
+                    </div>
+                    <div class="transaction-amount ${transaction.type}">
+                        ${transaction.type === 'income' ? '+' : '-'}$${parseFloat(transaction.amount).toFixed(2)}
+                    </div>
+                `;
+                
+                transactionsList.appendChild(transactionEl);
+            });
+        }
+
+        // Add transaction
+        document.getElementById('transaction-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const type = document.getElementById('transaction-type').value;
+            const amount = parseFloat(document.getElementById('transaction-amount').value);
+            const category = document.getElementById('transaction-category').value;
+            const description = document.getElementById('transaction-description').value;
+            
+            const transaction = {
+                type,
+                amount,
+                category,
+                description,
+                date: new Date().toISOString()
+            };
+            
+            // Save transaction
+            const transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+            transactions.push(transaction);
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+            
+            // Update savings if it's income
+            if (type === 'income') {
+                const savingsGoal = JSON.parse(localStorage.getItem('savingsGoal')) || { target: 500, current: 0 };
+                savingsGoal.current += amount;
+                localStorage.setItem('savingsGoal', JSON.stringify(savingsGoal));
+            }
+            
+            // Refresh dashboard
+            loadDashboardData();
+            
+            // Close modal and reset form
+            closeModal('transaction-modal');
+            this.reset();
+        });
+
+        // Market insights chart
+        function renderInsightsChart() {
+            const ctx = document.getElementById('insights-chart').getContext('2d');
+            if (window.insightsChart) {
+                window.insightsChart.destroy();
+            }
+            
+            window.insightsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Food', 'Entertainment', 'Clothes', 'Transport', 'Other'],
+                    datasets: [{
+                        label: 'Average Monthly Spending ($)',
+                        data: [85, 65, 45, 30, 25],
+                        backgroundColor: [
+                            '#00F0FF', '#FF00E6', '#A200FF', '#FF9A00', '#4CD964'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: 'white'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: 'white'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            updateAuthUI();
+            
+            // Render charts that are visible on page load
+            renderInsightsChart();
+            
+            // Check if user is logged in
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (user) {
+                showPage('dashboard-page');
+                loadDashboardData();
+            }
+        });
+    </script>
+</body>
+</html>
